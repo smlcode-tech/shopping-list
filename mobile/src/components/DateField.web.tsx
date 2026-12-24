@@ -9,6 +9,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
+/** Web geliştirme derlemesinde tarayıcı <input type="date"> kontrolünü React Native temasıyla sunar. */
 export function DateField({ value, onChange, accessibilityLabel }: Props) {
   const p = usePalette();
   return (

@@ -14,6 +14,7 @@ type Props = {
   disabled?: boolean;
 };
 
+/** Sitedeki .btn/.btn-primary görünümünü, basılı gölge hareketini ve kilitleme durumunu uygular. */
 export function PixelButton({ label, onPress, icon, primary, disabled }: Props) {
   const p = usePalette();
   const fg = primary ? p.pinkFg : p.fg;

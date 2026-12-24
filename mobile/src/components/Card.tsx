@@ -9,12 +9,14 @@ const STRIPE_SEGMENT = 24;
 // Telefon genişliğinde şeridi doldurmaya yetecek kadar parça; taşan kısım kesilir.
 const STRIPE_COUNT = 24;
 
+/** Kart içine konacak içerik, isteğe bağlı gökkuşağı şeridi ve ek stil seçenekleri. */
 type Props = {
   children: ReactNode;
   stripe?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
+/** Siteyle aynı kenarlık/gölge görünümünde liste ve form kabı sağlar. */
 export function Card({ children, stripe, style }: Props) {
   const p = usePalette();
   const colors = [p.pink, p.lemon, p.mint, p.sky, p.lav];

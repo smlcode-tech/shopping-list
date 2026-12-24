@@ -121,6 +121,7 @@ li.clk:hover{background:var(--muted-bg)}
 </style>
 </head>
 <body>
+<!-- Giriş görünümü: Oturum yokken Google ile Supabase OAuth girişini başlatır. -->
 <section class='login' id='login' hidden>
 <div class='lwrap'>
 <svg class='ph a' viewBox='0 0 7 6' shape-rendering='crispEdges' aria-hidden='true'><path d='M1 0H3V1H4V0H6V1H7V3H6V4H5V5H4V6H3V5H2V4H1V3H0V1H1Z'></path></svg>
@@ -146,6 +147,7 @@ li.clk:hover{background:var(--muted-bg)}
 </section>
 
 <div id='app' hidden>
+<!-- Üst araç çubuğu: geri navigasyonu, oturum e-postası, çıkış ve toplam tutar. -->
 <header class='top'>
 <div class='brand'>
 <button type='button' class='ib' id='backBtn' aria-label='Geri' hidden><svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M15 6l-6 6 6 6'></path></svg></button>
@@ -161,6 +163,7 @@ li.clk:hover{background:var(--muted-bg)}
 <h1 class='px pageTitle' id='pageTitle'>Alışverişlerim</h1>
 <div class='msg' id='msg' role='alert'></div>
 
+<!-- Görünüm 1: Alışveriş tarihlerini ekleme, düzenleme ve seçme. -->
 <section id='view-sessions'>
 <div class='card add'>
 <label class='field f-name'>Tarih<input type='date' id='sessionDate'></label>
@@ -172,6 +175,7 @@ li.clk:hover{background:var(--muted-bg)}
 </div>
 </section>
 
+<!-- Görünüm 2: Seçilen alışverişin adlandırılmış listelerini ekleme ve düzenleme. -->
 <section id='view-lists' hidden>
 <div class='card add'>
 <label class='field f-name'>Liste adı<input id='listName' placeholder='Örn. Market' autocomplete='off' maxlength='100'></label>
@@ -183,6 +187,7 @@ li.clk:hover{background:var(--muted-bg)}
 </div>
 </section>
 
+<!-- Görünüm 3: Ürünleri ekleme, düzenleme, satın alma ve paylaşma. -->
 <section id='view-items' hidden>
 <div class='card add'>
 <label class='field f-name'>Ürün adı<input id='name' placeholder='Örn. Süt 1 L' autocomplete='off' maxlength='200'></label>
@@ -209,6 +214,7 @@ li.clk:hover{background:var(--muted-bg)}
 
 <script src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'></script>
 <script>
+// Supabase istemcisi ve üç seviyeli görünümün ortak durum değişkenleri.
 const sb=supabase.createClient('https://jcjfrbyfcudmhgdijzkf.supabase.co','sb_publishable_80IhijMoGlkJ6-lIef7snw_aK-x3j0I');
 const ROW=52,MAXH=440;
 let sessions=[],lists=[],items=[],user=null;
@@ -217,7 +223,9 @@ let page=1,size=10,editingId=null,focusEdit=false,justAdded=null;
 let editingSessionId=null,focusEditSession=false,editingListId=null,focusEditList=false;
 try{const s=Number(localStorage.getItem('pageSize'));if([5,10,20,50].includes(s))size=s}catch(e){}
 const $=id=>document.getElementById(id);
+// msg: Üst hata mesajı alanını temizler veya bir kullanıcı hata/yönlendirme metni yazdırır.
 const msg=t=>{$('msg').textContent=t||''};
+// svg: İnline ikon butonları için tekrar kullanılabilir SVG markup üretir.
 const svg=d=>`<svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>${d}</svg>`;
 const TRASH=svg(`<path d='M3 6h18'></path><path d='M8 6V4h8v2'></path><path d='M6 6l1 14h10l1-14'></path><path d='M10 11v6M14 11v6'></path>`);
 const PENCIL=svg(`<path d='M12 20h9'></path><path d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'></path>`);
@@ -225,20 +233,28 @@ const CHECK=svg(`<path d='M20 6L9 17l-5-5'></path>`);
 const XICON=svg(`<path d='M18 6L6 18M6 6l12 12'></path>`);
 const CHEVR=svg(`<path d='M9 6l6 6-6 6'></path>`);
 const fmt=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
+// fmtInput: Düzenleme kutusunda binlik ayracı olmadan Türkçe ondalık biçim üretir.
 const fmtInput=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
 const fmtDate=d=>new Date(d+'T00:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'});
+// parsePrice: Virgüllü/noktalı Türkçe fiyat girdisini geometriye değil PostgreSQL numeric'e uygun sayıya dönüştürür.
 const parsePrice=s=>{s=s.split(' ').join('');if(s.includes(','))s=s.split('.').join('').replace(',','.');const v=parseFloat(s);return Number.isFinite(v)&&v>=0?v:NaN};
+// parseQuantity: Miktar girişini sıfırdan büyük bir sayıya dönüştürür; geçersiz değerleri NaN yapar.
 const parseQuantity=s=>{const v=parseFloat(String(s).replace(',','.'));return Number.isFinite(v)&&v>0?v:NaN};
+// fmtQuantity/fmtUnit: Paylaşılan metinde ve satır görünümünde okunabilir miktar/birim biçimini sağlar.
 const fmtQuantity=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:3});
 const fmtUnit=unit=>unit==='kilo'?'kilo':'adet';
+// iconBtn: Erişilebilirlik etiketi ve tıklama olayıyla sitenin satır içi ikon düğmesini oluşturur.
 function iconBtn(icon,label,fn,cls){const b=document.createElement('button');b.type='button';b.className='ib'+(cls?' '+cls:'');b.setAttribute('aria-label',label);b.innerHTML=icon;b.onclick=fn;return b}
+// emptyRow: Boş alışveriş, liste veya ürün durumlarında ortak boş durum satırını oluşturur.
 function emptyRow(text){const d=document.createElement('li');d.className='empty';const im=document.createElement('img');im.src='assets/favicon.svg';im.alt='';const t=document.createElement('span');t.textContent=text;d.append(im,t);return d}
 function updateUI(){
+// updateUI: Oturumdurumuna göre giriş ekranını veya uygulama kabuğunu görünür yapar.
  $('login').hidden=!!user;$('app').hidden=!user;
  $('email').textContent=user?user.email:'';
  $('logoutBtn').title=user?user.email:'';
 }
 function setTotal(amount){
+// setTotal: Üst toplam rozetini günceller ve değer değiştiğinde kısa animasyon tetikler.
  const totalText=fmt(amount);
  if($('total').textContent!==totalText){
   $('total').textContent=totalText;
@@ -246,6 +262,7 @@ function setTotal(amount){
  }
 }
 function switchView(){
+// switchView: Üç hiyerarşik görünümden yalnızca aktif olanı gösterir ve geri düğmesini ayarlar.
  $('view-sessions').hidden=view!=='sessions';
  $('view-lists').hidden=view!=='lists';
  $('view-items').hidden=view!=='items';
@@ -254,6 +271,7 @@ function switchView(){
 }
 
 /* --- Alışverişlerim (shopping_sessions) --- */
+// loadSessions: Oturumları tarihe göre getirir, alt listelerden toplamları hesaplar ve satırları çizer.
 async function loadSessions(){
  const {data,error}=await sb.from('shopping_sessions').select('id,date,lists(items(price))').order('date',{ascending:false});
  if(error){msg('Alışverişler yüklenemedi, sayfayı yenile.');return}
@@ -261,6 +279,7 @@ async function loadSessions(){
  msg('');renderSessions();
 }
 function sessionRow(s){
+// sessionRow: Bir alışveriş satırını normal düzenleme veya gezinme modunda oluşturur.
  const li=document.createElement('li');
  if(s.id===editingSessionId){
   const di=document.createElement('input');di.type='date';di.className='ei ei-name';di.value=s.date;di.setAttribute('aria-label','Tarih');
@@ -285,6 +304,7 @@ function sessionRow(s){
  return li;
 }
 function renderSessions(){
+// renderSessions: Oturum dizisini DOM'a çizer ve üst toplamı günceller.
  const ul=$('sessionList');ul.innerHTML='';
  if(!sessions.length)ul.appendChild(emptyRow('Henüz alışveriş yok, ilk alışverişini ekle!'));
  else sessions.forEach(s=>ul.appendChild(sessionRow(s)));
@@ -293,6 +313,7 @@ function renderSessions(){
  switchView();
 }
 async function addSession(){
+// addSession: Tarih girişini doğrular, yeni shopping_sessions kaydı ekler ve listeyi yeniler.
  const dateEl=$('sessionDate'),btn=$('addSessionBtn');
  const date=dateEl.value;
  if(!date){dateEl.focus();return}
@@ -304,6 +325,7 @@ async function addSession(){
 }
 function startSessionEdit(id){editingSessionId=id;focusEditSession=true;msg('');renderSessions()}
 function cancelSessionEdit(){editingSessionId=null;renderSessions()}
+// saveSessionEdit: Düzenlenen tarihin boş olmadığını kontrol eder ve kaydı günceller.
 async function saveSessionEdit(id,di,btn){
  const date=di.value;
  if(!date){di.focus();return}
@@ -313,6 +335,7 @@ async function saveSessionEdit(id,di,btn){
  editingSessionId=null;msg('');await loadSessions();
 }
 async function removeSession(id,btn){
+// removeSession: Kullanıcı onayını alır, alışverişi ve Supabase cascade ilişkilerini siler.
  if(!window.confirm('Bu alışverişi silersen içindeki tüm listeler ve ürünler de silinir. Emin misin?'))return;
  btn.disabled=true;
  const {error}=await sb.from('shopping_sessions').delete().eq('id',id);
@@ -323,6 +346,7 @@ async function removeSession(id,btn){
 function openSession(id){currentSessionId=id;currentListId=null;editingListId=null;view='lists';switchView();msg('');loadLists(id)}
 
 /* --- Listelerim (lists) --- */
+// loadLists: Aktif alışverişe bağlı listeleri ve alt ürün toplamlarını getirir.
 async function loadLists(sessionId){
  const {data,error}=await sb.from('lists').select('id,name,items(price)').eq('session_id',sessionId).order('created_at',{ascending:true});
  if(error){msg('Listeler yüklenemedi, sayfayı yenile.');return}
@@ -330,6 +354,7 @@ async function loadLists(sessionId){
  msg('');renderLists();
 }
 function listRow(l){
+// listRow: Listeyi normal navigasyon veya satır içi düzenleme modunda oluşturur.
  const li=document.createElement('li');
  if(l.id===editingListId){
   const ni=document.createElement('input');ni.className='ei ei-name';ni.value=l.name;ni.maxLength=100;ni.setAttribute('aria-label','Liste adı');
@@ -354,6 +379,7 @@ function listRow(l){
  return li;
 }
 function renderLists(){
+// renderLists: Liste dizisini DOM'a çizer, sayacı ve toplama rozetini günceller.
  const ul=$('listsList');ul.innerHTML='';
  if(!lists.length)ul.appendChild(emptyRow('Bu alışverişte henüz liste yok, ilk listeni ekle!'));
  else lists.forEach(l=>ul.appendChild(listRow(l)));
@@ -362,6 +388,7 @@ function renderLists(){
  switchView();
 }
 async function addList(){
+// addList: Liste adını doğrular, aktif alışverişe bağlı yeni liste ekler ve alanı temizler.
  const nameEl=$('listName'),btn=$('addListBtn');
  const name=nameEl.value.trim();
  if(!name){nameEl.focus();return}
@@ -373,6 +400,7 @@ async function addList(){
 }
 function startListEdit(id){editingListId=id;focusEditList=true;msg('');renderLists()}
 function cancelListEdit(){editingListId=null;renderLists()}
+// saveListEdit: Satır içi liste adını doğrular ve Supabase'de günceller.
 async function saveListEdit(id,ni,btn){
  const name=ni.value.trim();
  if(!name){ni.focus();return}
@@ -382,6 +410,7 @@ async function saveListEdit(id,ni,btn){
  editingListId=null;msg('');await loadLists(currentSessionId);
 }
 async function removeList(id,btn){
+// removeList: Kullanıcı onayıyla listeyi ve içindeki tüm ürünleri siler.
  if(!window.confirm('Bu listeyi silersen içindeki tüm ürünler de silinir. Emin misin?'))return;
  btn.disabled=true;
  const {error}=await sb.from('lists').delete().eq('id',id);
@@ -392,12 +421,14 @@ async function removeList(id,btn){
 function openList(id,name){currentListId=id;currentListName=name;view='items';page=1;editingId=null;switchView();msg('');loadItems(id)}
 
 /* --- Ürünler (items) --- */
+// loadItems: Aktif listeye bağlı ürünleri satın alma, miktar ve tür alanlarıyla getirir.
 async function loadItems(listId){
  const {data,error}=await sb.from('items').select('id,name,price,purchased,quantity,unit').eq('list_id',listId).order('id',{ascending:true});
  if(error){msg('Liste yüklenemedi, sayfayı yenile.');return}
  items=data;msg('');renderItems();
 }
 function renderItems(){
+// renderItems: Sayfalamayı hesaplar, düzenleme satırlarını veya satın alma satırlarını üretir.
  const pages=Math.max(1,Math.ceil(items.length/size));
  if(page>pages)page=pages;if(page<1)page=1;
  const start=(page-1)*size,slice=items.slice(start,start+size);
@@ -443,6 +474,7 @@ function renderItems(){
  switchView();
 }
 async function shareList(){
+// shareList: Ürünleri miktar/birim/fiyat biçimiyle native paylaşım API'sine veya panoya gönderir.
  const lines=items.map(item=>`${item.name} · ${fmtQuantity(item.quantity||1)} ${fmtUnit(item.unit||'adet')} — ${fmt(item.price)}`);
  const text=[currentListName,'',...lines,'',`Toplam: ${fmt(items.reduce((sum,item)=>sum+Number(item.price),0))}`].join('\n');
  if(typeof navigator.share==='function'){
@@ -454,6 +486,7 @@ async function shareList(){
  catch{msg('Paylaşım desteklenmiyor. Siteyi HTTPS üzerinden açıp tekrar dene.')}
 }
 async function togglePurchased(id,button){
+// togglePurchased: Ürünün purchased alanını tersine çevirir ve Supabase ile senkronlar.
  const item=items.find(x=>x.id===id);
  if(!item)return;
  button.disabled=true;
@@ -463,6 +496,7 @@ async function togglePurchased(id,button){
 }
 function startEdit(id){editingId=id;focusEdit=true;msg('');renderItems()}
 function cancelEdit(){editingId=null;renderItems()}
+// saveEdit: Ürün adı, fiyat, miktar ve türünü doğrulayıp tek bir Supabase güncellemesi yapar.
 async function saveEdit(id,ni,qi,ui,pi,btn){
  const name=ni.value.trim(),price=parsePrice(pi.value);
  const quantity=parseQuantity(qi.value),unit=ui.value;
@@ -475,6 +509,7 @@ async function saveEdit(id,ni,qi,ui,pi,btn){
  items=items.map(x=>x.id===id?data:x);editingId=null;msg('');renderItems();
 }
 async function add(){
+// add: Ürün adı, fiyat, miktar ve türünü doğrular; yeni kaydı ekleyip listeyi günceller.
  const nameEl=$('name'),quantityEl=$('quantity'),unitEl=$('unit'),priceEl=$('price'),btn=$('addBtn');
  const name=nameEl.value.trim(),price=parsePrice(priceEl.value);
  const quantity=parseQuantity(quantityEl.value),unit=unitEl.value;
@@ -488,6 +523,7 @@ async function add(){
  btn.disabled=false;nameEl.focus();
 }
 async function remove(id,btn){
+// remove: Ürün kaydını siler ve yerel/sorgulanan listeyi güncel tutar.
  btn.disabled=true;
  const {error}=await sb.from('items').delete().eq('id',id);
  if(error){msg('Silinemedi, tekrar dene.');btn.disabled=false;return}
@@ -496,6 +532,7 @@ async function remove(id,btn){
 }
 
 /* --- Gezinme --- */
+// goBack: Üç seviyeli gezinmede bir üst görünüme döner ve gerekli listeyi yeniden yükler.
 function goBack(){
  if(view==='items'){view='lists';currentListId=null;currentListName='';editingId=null;switchView();msg('');loadLists(currentSessionId)}
  else if(view==='lists'){view='sessions';currentSessionId=null;editingListId=null;switchView();msg('');loadSessions()}

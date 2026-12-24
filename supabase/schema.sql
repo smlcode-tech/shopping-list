@@ -1,6 +1,9 @@
--- Alışveriş listesi: veritabanı şeması (Supabase / PostgreSQL)
--- Supabase panelinde SQL Editor'e yapıştırıp bir kez çalıştır.
--- Üç seviyeli hiyerarşi: shopping_sessions (tarih bazlı alışveriş) > lists (kullanıcının adlandırdığı liste) > items (ürün + fiyat)
+-- Alışveriş listesi veritabanı şeması (Supabase / PostgreSQL).
+-- Yalnızca yeni kurulumda bir kez çalıştırılır.
+-- Hiyerarşi: shopping_sessions (alışveriş) > lists (liste) > items (ürün).
+-- shopping_sessions: Kullanıcıya ait tarih kayıtları.
+-- lists: Bir alışverişe ait adlandırılmış listeler.
+-- items: Ürün adı, fiyatı, miktarı, türü ve satın alma durumunu tutar.
 
 drop table if exists public.items cascade;
 
@@ -39,6 +42,7 @@ alter table public.shopping_sessions enable row level security;
 alter table public.lists enable row level security;
 alter table public.items enable row level security;
 
+-- Session politikaları: Kimliği doğrulanmış kullanıcı yalnızca kendi shopping_sessions satırlarını okuyabilir/yazabilir.
 create policy "sessions_select_own" on public.shopping_sessions
   for select to authenticated
   using (user_id = (select auth.uid()));
@@ -56,6 +60,7 @@ create policy "sessions_delete_own" on public.shopping_sessions
   for delete to authenticated
   using (user_id = (select auth.uid()));
 
+-- Liste politikaları: Liste, bağlı shopping_sessions satırının sahibine göre sınırlandırılır.
 create policy "lists_select_own" on public.lists
   for select to authenticated
   using (exists (
@@ -88,6 +93,7 @@ create policy "lists_delete_own" on public.lists
     where s.id = lists.session_id and s.user_id = (select auth.uid())
   ));
 
+-- Ürün politikaları: Ürün, bağlı liste > alışveriş > kullanıcı zinciriyle sahibine göre sınırlandırılır.
 create policy "items_select_own" on public.items
   for select to authenticated
   using (exists (

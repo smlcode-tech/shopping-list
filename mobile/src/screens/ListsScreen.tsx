@@ -35,6 +35,7 @@ export function ListsScreen({ navigation, route }: Props) {
   const total = lists.reduce((sum, l) => sum + l.total, 0);
 
   const load = useCallback(async () => {
+// load: Aktif alışverişin listesini API'den alır ve hata durumunu ekranda gösterir.
     try {
       setLists(await fetchLists(sessionId));
       setMessage('');
@@ -60,6 +61,7 @@ export function ListsScreen({ navigation, route }: Props) {
   }, [navigation, date, total]);
 
   const onRefresh = async () => {
+// onRefresh: Kullanıcı aşağı çekince listeyi yeniler.
     setRefreshing(true);
     await load();
     setRefreshing(false);
@@ -82,6 +84,7 @@ export function ListsScreen({ navigation, route }: Props) {
   };
 
   const add = async () => {
+// add: Boş adları reddeder, yeni liste ekler ve ekleme alanını temizler.
     const name = newName.trim();
     if (!name) return;
     const ok = await mutate(() => createList(sessionId, name), 'Eklenemedi, tekrar dene.');
@@ -89,6 +92,7 @@ export function ListsScreen({ navigation, route }: Props) {
   };
 
   const saveEdit = async () => {
+// saveEdit: Boş olmayan düzenlenen liste adını kaydeder.
     if (!editing) return;
     const name = editing.name.trim();
     if (!name) return;
@@ -97,6 +101,7 @@ export function ListsScreen({ navigation, route }: Props) {
   };
 
   const remove = async (l: ListSummary) => {
+// remove: Listeyi silmeden önce alt ürünlerin de silineceğini açıklayan onay ister.
     const yes = await confirmDestructive(
       l.name + ' silinsin mi?',
       'Bu listeyi silersen içindeki tüm ürünler de silinir.',
@@ -107,6 +112,7 @@ export function ListsScreen({ navigation, route }: Props) {
   };
 
   const renderItem = ({ item: l, index }: { item: ListSummary; index: number }) => {
+// renderItem: Her listeyi düzenleme/mod/navigation veya normal satır biçiminde çizer.
     if (editing?.id === l.id) {
       return (
         <Row

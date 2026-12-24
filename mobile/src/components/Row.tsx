@@ -18,6 +18,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
+/** Sıralı renkli kare, ana dokunma alanı ve ayrı sağ aksiyonlarıyla ortak liste satırı üretir. */
 export function Row({ index, children, actions, onPress, accessibilityLabel }: Props) {
   const p = usePalette();
   const marker = (

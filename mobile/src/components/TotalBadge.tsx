@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatMoney } from '../lib/format';
 import { fonts, ON_LEMON, usePalette } from '../theme';
 
+/** Her ekranın toplam tutarını sarı, sabit genişlik hissi veren rozet içinde gösterir. */
 export function TotalBadge({ amount }: { amount: number }) {
   const p = usePalette();
   return (

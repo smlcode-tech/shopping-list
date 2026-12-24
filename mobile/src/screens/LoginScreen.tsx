@@ -14,6 +14,7 @@ export function LoginScreen() {
   const [message, setMessage] = useState('');
 
   const onPress = async () => {
+// onPress: Google oturum akışını kilitlemeden başlatır, hata ve başarıyı kullanıcıya bildirir.
     setMessage('');
     setBusy(true);
     try {

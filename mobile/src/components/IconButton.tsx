@@ -16,6 +16,7 @@ type Props = {
   strong?: boolean;
 };
 
+/** Satırlardaki düzenle/sil/kaydet/vazgeç simgesini tutarlı erişilebilirlik ve basma alanıyla sunar. */
 export function IconButton({ icon, label, onPress, disabled, strong }: Props) {
   const p = usePalette();
   return (
