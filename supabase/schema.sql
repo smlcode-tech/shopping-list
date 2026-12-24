@@ -24,6 +24,8 @@ create table public.items (
   name text not null check (char_length(name) between 1 and 200),
   price numeric(12,2) not null check (price >= 0),
   purchased boolean not null default false,
+  quantity numeric(12,3) not null default 1 check (quantity > 0),
+  unit text not null default 'adet' check (unit in ('adet','kilo')),
   created_at timestamptz not null default now()
 );
 
