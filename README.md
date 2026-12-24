@@ -35,7 +35,7 @@ Yerelde denemek için: `npx wrangler dev` (http://localhost:8787).
 
 ## iOS uygulaması (mobile/)
 
-Sitenin aynısı, telefonda yerel uygulama olarak: Alışverişlerim > Listelerim > Ürünler, Google ile giriş, açık/koyu tema. Aynı Supabase projesine bağlanır; sitede eklenen ürün uygulamada da görünür. Sitedeki sayfalama yerine ürünler tek kaydırmalı listede gösterilir.
+Sitenin aynısı, telefonda yerel uygulama olarak: Alışverişlerim > Listelerim > Ürünler, Google ile giriş, açık/koyu tema. Ürün listesi iOS paylaşım menüsünden Notlar'a aktarılabilir. Aynı Supabase projesine bağlanır; sitede eklenen ürün uygulamada da görünür. Sitedeki sayfalama yerine ürünler tek kaydırmalı listede gösterilir.
 
 ```
 mobile/App.tsx                Kök bileşen: yazı tipleri, oturuma göre giriş/uygulama, gezinme yığını
