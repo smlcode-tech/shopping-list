@@ -23,6 +23,7 @@ create table public.items (
   list_id bigint not null references public.lists(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 200),
   price numeric(12,2) not null check (price >= 0),
+  purchased boolean not null default false,
   created_at timestamptz not null default now()
 );
 
