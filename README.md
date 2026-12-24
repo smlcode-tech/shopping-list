@@ -7,6 +7,7 @@
 - Ürün ekleme, düzenleme ve silme (ad ve fiyat)
 - Sayfa başına 5, 10, 20 veya 50 ürün; seçim tarayıcıda hatırlanır
 - Toplam tutar tüm ürünlerin toplamıdır ve üst çubukta sağda görünür
+- Ürün listesini paylaşım menüsünden Notlar'a gönderme (desteklenmeyen tarayıcılarda panoya kopyalama)
 - Google ile giriş, kullanıcıya özel liste (Row Level Security)
 - Renkli, pixel art esintili arayüz; açık ve koyu tema (işletim sistemi ayarını izler)
 
@@ -35,7 +36,7 @@ Yerelde denemek için: `npx wrangler dev` (http://localhost:8787).
 
 ## iOS uygulaması (mobile/)
 
-Sitenin aynısı, telefonda yerel uygulama olarak: Alışverişlerim > Listelerim > Ürünler, Google ile giriş, açık/koyu tema. Ürün listesi iOS paylaşım menüsünden Notlar'a aktarılabilir. Aynı Supabase projesine bağlanır; sitede eklenen ürün uygulamada da görünür. Sitedeki sayfalama yerine ürünler tek kaydırmalı listede gösterilir.
+Sitenin aynısı, telefonda yerel uygulama olarak: Alışverişlerim > Listelerim > Ürünler, Google ile giriş, açık/koyu tema. Aynı Supabase projesine bağlanır; sitede eklenen ürün uygulamada da görünür. Sitedeki sayfalama yerine ürünler tek kaydırmalı listede gösterilir.
 
 ```
 mobile/App.tsx                Kök bileşen: yazı tipleri, oturuma göre giriş/uygulama, gezinme yığını

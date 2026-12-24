@@ -48,6 +48,7 @@ input{width:100%}
 input::placeholder{color:var(--muted);opacity:.8;font-weight:600}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .head{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .head h3{font-family:'Pixelify Sans','Nunito',sans-serif;font-size:22px;font-weight:600}
 .pill{padding:2px 12px;border:2px solid var(--line);border-radius:999px;background:var(--muted-bg);font-size:13px;font-weight:800;color:var(--fg)}
 .cols{display:flex;justify-content:space-between;align-items:center;height:40px;padding:0 100px 0 20px;background:var(--muted-bg);border-top:2px solid var(--line);border-bottom:2px solid var(--line);font-family:'Pixelify Sans','Nunito',sans-serif;font-size:14px;color:var(--muted)}
@@ -184,7 +185,7 @@ li.clk:hover{background:var(--muted-bg)}
 <button type='button' class='btn btn-primary' id='addBtn'><svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 5v14M5 12h14'></path></svg>Ekle</button>
 </div>
 <div class='card'>
-<div class='head'><h3>Sepetim</h3><p class='pill' id='count'>0 ürün</p></div>
+<div class='head'><h3>Sepetim</h3><div class='head-actions'><p class='pill' id='count'>0 ürün</p><button type='button' class='btn' id='shareListBtn'>Notlar'a aktar</button></div></div>
 <div class='cols'><span>Ürün</span><span>Fiyat</span></div>
 <div class='scroll' id='scroll'><ul id='list'></ul></div>
 <div class='pager'>
@@ -417,10 +418,22 @@ function renderItems(){
  });
  setTotal(items.reduce((s,x)=>s+Number(x.price),0));
  $('count').textContent=items.length+' ürün';
+ $('shareListBtn').disabled=!items.length||editingId!==null;
  $('size').value=String(size);
  $('pageInfo').textContent=items.length?(start+1)+'–'+(start+slice.length)+' / '+items.length:'0';
  $('prev').disabled=page<=1;$('next').disabled=page>=pages;
  switchView();
+}
+async function shareList(){
+ const lines=items.map(item=>`${item.name} — ${fmt(item.price)}`);
+ const text=[currentListName,'',...lines,'',`Toplam: ${fmt(items.reduce((sum,item)=>sum+Number(item.price),0))}`].join('\n');
+ if(typeof navigator.share==='function'){
+  try{await navigator.share({title:currentListName,text});msg('')}
+  catch(error){if(error.name!=='AbortError')msg('Paylaşım menüsü açılamadı, tekrar dene.')}
+  return;
+ }
+ try{await navigator.clipboard.writeText(text);msg('Liste panoya kopyalandı; Notlar’a yapıştırabilirsin.')}
+ catch{msg('Paylaşım desteklenmiyor. Siteyi HTTPS üzerinden açıp tekrar dene.')}
 }
 function startEdit(id){editingId=id;focusEdit=true;msg('');renderItems()}
 function cancelEdit(){editingId=null;renderItems()}
@@ -468,6 +481,7 @@ $('backBtn').onclick=goBack;
 $('addSessionBtn').onclick=addSession;
 $('addListBtn').onclick=addList;
 $('addBtn').onclick=add;
+$('shareListBtn').onclick=shareList;
 $('size').onchange=e=>{size=Number(e.target.value);page=1;editingId=null;try{localStorage.setItem('pageSize',String(size))}catch(_){}renderItems()};
 $('prev').onclick=()=>{page--;editingId=null;renderItems();$('scroll').scrollTop=0};
 $('next').onclick=()=>{page++;editingId=null;renderItems();$('scroll').scrollTop=0};

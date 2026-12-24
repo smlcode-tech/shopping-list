@@ -3,7 +3,7 @@
 // tek kaydırmalı listede gösterilir; telefonda doğal olan budur ve kullanıcıyla böyle kararlaştırıldı.
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { FlatList, RefreshControl, Share, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
@@ -67,17 +67,6 @@ export function ItemsScreen({ navigation, route }: Props) {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  };
-
-  const shareList = async () => {
-    const lines = items.map((item) => `${item.name} — ${formatMoney(item.price)}`);
-    const message = [listName, '', ...lines, '', `Toplam: ${formatMoney(total)}`].join('\n');
-    try {
-      await Share.share({ title: listName, message });
-      setMessage('');
-    } catch {
-      setMessage('Paylaşım menüsü açılamadı, tekrar dene.');
-    }
   };
 
   // Ürünlerde listeyi baştan çekmek yerine dönen satır yerel listeye işlenir (sitedeki gibi).
@@ -220,14 +209,6 @@ export function ItemsScreen({ navigation, route }: Props) {
           </View>
         </View>
       </Card>
-      <View style={styles.shareRow}>
-        <PixelButton
-          label="Notlar'a aktar"
-          icon="share-2"
-          onPress={shareList}
-          disabled={busy || items.length === 0 || editing !== null}
-        />
-      </View>
       <ListCard title="Sepetim" count={items.length + ' ürün'}>
         <FlatList
           ref={listRef}
@@ -253,7 +234,6 @@ export function ItemsScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   form: { padding: 16, gap: 12 },
   priceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  shareRow: { alignItems: 'flex-end', marginTop: -8 },
   grow: { flex: 1 },
   editPrice: { width: 92 },
   name: { flex: 1, fontFamily: fonts.bold, fontSize: 16 },
