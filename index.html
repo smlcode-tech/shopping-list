@@ -42,6 +42,8 @@ main{max-width:768px;margin:0 auto;padding:28px 24px 56px;display:flex;flex-dire
 .field{display:flex;flex-direction:column;gap:6px;font-weight:800}
 .f-name{flex:1 1 220px}
 .f-price{flex:0 1 140px}
+.f-quantity{flex:0 1 90px}
+.f-unit{flex:0 1 110px}
 input,select{height:42px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--input);font-weight:700}
 select{cursor:pointer}
 input{width:100%}
@@ -184,6 +186,8 @@ li.clk:hover{background:var(--muted-bg)}
 <section id='view-items' hidden>
 <div class='card add'>
 <label class='field f-name'>Ürün adı<input id='name' placeholder='Örn. Süt 1 L' autocomplete='off' maxlength='200'></label>
+<label class='field f-quantity'>Miktar<input id='quantity' type='number' min='0.001' step='0.001' value='1' inputmode='decimal'></label>
+<label class='field f-unit'>Tür<select id='unit'><option value='adet'>Adet</option><option value='kilo'>Kilo</option></select></label>
 <label class='field f-price'>Fiyat (₺)<input id='price' placeholder='0,00' inputmode='decimal' autocomplete='off'></label>
 <button type='button' class='btn btn-primary' id='addBtn'><svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 5v14M5 12h14'></path></svg>Ekle</button>
 </div>
@@ -224,6 +228,9 @@ const fmt=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFr
 const fmtInput=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
 const fmtDate=d=>new Date(d+'T00:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'});
 const parsePrice=s=>{s=s.split(' ').join('');if(s.includes(','))s=s.split('.').join('').replace(',','.');const v=parseFloat(s);return Number.isFinite(v)&&v>=0?v:NaN};
+const parseQuantity=s=>{const v=parseFloat(String(s).replace(',','.'));return Number.isFinite(v)&&v>0?v:NaN};
+const fmtQuantity=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:3});
+const fmtUnit=unit=>unit==='kilo'?'kilo':'adet';
 function iconBtn(icon,label,fn,cls){const b=document.createElement('button');b.type='button';b.className='ib'+(cls?' '+cls:'');b.setAttribute('aria-label',label);b.innerHTML=icon;b.onclick=fn;return b}
 function emptyRow(text){const d=document.createElement('li');d.className='empty';const im=document.createElement('img');im.src='assets/favicon.svg';im.alt='';const t=document.createElement('span');t.textContent=text;d.append(im,t);return d}
 function updateUI(){
@@ -386,7 +393,7 @@ function openList(id,name){currentListId=id;currentListName=name;view='items';pa
 
 /* --- Ürünler (items) --- */
 async function loadItems(listId){
- const {data,error}=await sb.from('items').select('id,name,price,purchased').eq('list_id',listId).order('id',{ascending:true});
+ const {data,error}=await sb.from('items').select('id,name,price,purchased,quantity,unit').eq('list_id',listId).order('id',{ascending:true});
  if(error){msg('Liste yüklenemedi, sayfayı yenile.');return}
  items=data;msg('');renderItems();
 }
@@ -402,15 +409,18 @@ function renderItems(){
   const acts=document.createElement('div');acts.className='acts';
   if(it.id===editingId){
    const ni=document.createElement('input');ni.className='ei ei-name';ni.value=it.name;ni.maxLength=200;ni.setAttribute('aria-label','Ürün adı');
+   const qi=document.createElement('input');qi.className='ei ei-price';qi.type='number';qi.min='0.001';qi.step='0.001';qi.value=String(it.quantity||1);qi.inputMode='decimal';qi.setAttribute('aria-label','Miktar');
+   const ui=document.createElement('select');ui.className='ei';ui.setAttribute('aria-label','Tür');
+   ['adet','kilo'].forEach(unit=>{const o=document.createElement('option');o.value=unit;o.textContent=fmtUnit(unit);if((it.unit||'adet')===unit)o.selected=true;ui.appendChild(o)});
    const pi=document.createElement('input');pi.className='ei ei-price';pi.value=fmtInput(it.price);pi.inputMode='decimal';pi.setAttribute('aria-label','Fiyat');
-   const save=iconBtn(CHECK,'Kaydet',()=>saveEdit(it.id,ni,pi,save),'ok');
+   const save=iconBtn(CHECK,'Kaydet',()=>saveEdit(it.id,ni,qi,ui,pi,save),'ok');
    const cancel=iconBtn(XICON,'Vazgeç',cancelEdit);
    const onKey=e=>{if(e.key==='Enter')save.click();else if(e.key==='Escape')cancelEdit()};
-   ni.onkeydown=onKey;pi.onkeydown=onKey;
-   acts.append(save,cancel);li.append(ni,pi,acts);
+   ni.onkeydown=onKey;qi.onkeydown=onKey;pi.onkeydown=onKey;
+   acts.append(save,cancel);li.append(ni,qi,ui,pi,acts);
    if(focusEdit){focusEdit=false;setTimeout(()=>ni.focus(),0)}
   }else{
-   const n=document.createElement('span');n.className='n';n.textContent=it.name;
+   const n=document.createElement('span');n.className='n';n.textContent=it.name+' · '+fmtQuantity(it.quantity||1)+' '+fmtUnit(it.unit||'adet');
    const p=document.createElement('span');p.className='p';p.textContent=fmt(it.price);
    const toggle=document.createElement('button');toggle.type='button';toggle.className='item-toggle'+(it.purchased?' bought':'');
    toggle.setAttribute('aria-pressed',String(Boolean(it.purchased)));
@@ -433,7 +443,7 @@ function renderItems(){
  switchView();
 }
 async function shareList(){
- const lines=items.map(item=>`${item.name} — ${fmt(item.price)}`);
+ const lines=items.map(item=>`${item.name} · ${fmtQuantity(item.quantity||1)} ${fmtUnit(item.unit||'adet')} — ${fmt(item.price)}`);
  const text=[currentListName,'',...lines,'',`Toplam: ${fmt(items.reduce((sum,item)=>sum+Number(item.price),0))}`].join('\n');
  if(typeof navigator.share==='function'){
   try{await navigator.share({title:currentListName,text});msg('')}
@@ -447,28 +457,32 @@ async function togglePurchased(id,button){
  const item=items.find(x=>x.id===id);
  if(!item)return;
  button.disabled=true;
- const {data,error}=await sb.from('items').update({purchased:!item.purchased}).eq('id',id).select('id,name,price,purchased').single();
+ const {data,error}=await sb.from('items').update({purchased:!item.purchased}).eq('id',id).select('id,name,price,purchased,quantity,unit').single();
  if(error){msg('Alınma durumu kaydedilemedi, tekrar dene.');button.disabled=false;return}
  items=items.map(x=>x.id===id?data:x);msg('');renderItems();
 }
 function startEdit(id){editingId=id;focusEdit=true;msg('');renderItems()}
 function cancelEdit(){editingId=null;renderItems()}
-async function saveEdit(id,ni,pi,btn){
+async function saveEdit(id,ni,qi,ui,pi,btn){
  const name=ni.value.trim(),price=parsePrice(pi.value);
+ const quantity=parseQuantity(qi.value),unit=ui.value;
  if(!name){ni.focus();return}
+ if(Number.isNaN(quantity)){qi.focus();return}
  if(Number.isNaN(price)){pi.focus();return}
  btn.disabled=true;
- const {data,error}=await sb.from('items').update({name,price}).eq('id',id).select('id,name,price,purchased').single();
+ const {data,error}=await sb.from('items').update({name,price,quantity,unit}).eq('id',id).select('id,name,price,purchased,quantity,unit').single();
  if(error){msg('Güncellenemedi, tekrar dene.');btn.disabled=false;return}
  items=items.map(x=>x.id===id?data:x);editingId=null;msg('');renderItems();
 }
 async function add(){
- const nameEl=$('name'),priceEl=$('price'),btn=$('addBtn');
+ const nameEl=$('name'),quantityEl=$('quantity'),unitEl=$('unit'),priceEl=$('price'),btn=$('addBtn');
  const name=nameEl.value.trim(),price=parsePrice(priceEl.value);
+ const quantity=parseQuantity(quantityEl.value),unit=unitEl.value;
  if(!name){nameEl.focus();return}
+ if(Number.isNaN(quantity)){quantityEl.focus();return}
  if(Number.isNaN(price)){priceEl.focus();return}
  btn.disabled=true;
- const {data,error}=await sb.from('items').insert({name,price,list_id:currentListId}).select('id,name,price,purchased').single();
+ const {data,error}=await sb.from('items').insert({name,price,quantity,unit,list_id:currentListId}).select('id,name,price,purchased,quantity,unit').single();
  if(error){msg('Eklenemedi, tekrar dene.')}
  else{items.push(data);editingId=null;justAdded=data.id;page=Math.ceil(items.length/size);msg('');renderItems();$('scroll').scrollTop=$('scroll').scrollHeight;nameEl.value='';priceEl.value=''}
  btn.disabled=false;nameEl.focus();

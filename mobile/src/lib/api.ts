@@ -7,17 +7,20 @@ import { supabase } from './supabase';
 
 export type SessionSummary = { id: number; date: string; total: number };
 export type ListSummary = { id: number; name: string; total: number };
-export type Item = { id: number; name: string; price: number };
+export type Item = { id: number; name: string; price: number; purchased: boolean; quantity: number; unit: 'adet' | 'kilo' };
 
 // PostgREST numeric sütunları duruma göre sayı ya da metin olarak döndürebilir; toplamaya
 // girmeden önce hep Number'a çevrilir.
 const sumPrices = (rows: { price: number | string }[]): number =>
   rows.reduce((sum, r) => sum + Number(r.price), 0);
 
-const toItem = (r: { id: number; name: string; price: number | string }): Item => ({
+const toItem = (r: { id: number; name: string; price: number | string; purchased?: boolean; quantity?: number | string; unit?: 'adet' | 'kilo' }): Item => ({
   id: r.id,
   name: r.name,
   price: Number(r.price),
+  purchased: Boolean(r.purchased),
+  quantity: r.quantity == null ? 1 : Number(r.quantity),
+  unit: r.unit === 'kilo' ? 'kilo' : 'adet',
 });
 
 /* --- Alışverişlerim (shopping_sessions) --- */
@@ -88,7 +91,7 @@ export async function deleteList(id: number): Promise<void> {
 export async function fetchItems(listId: number): Promise<Item[]> {
   const { data, error } = await supabase
     .from('items')
-    .select('id,name,price')
+    .select('id,name,price,purchased,quantity,unit')
     .eq('list_id', listId)
     .order('id', { ascending: true });
   if (error) throw error;
@@ -99,22 +102,22 @@ export async function fetchItems(listId: number): Promise<Item[]> {
  * Ürünü ekler ve veritabanındaki halini döndürür. Ekran listeyi yeniden çekmek yerine bu satırı
  * yerel listeye ekler; sitedeki davranışın aynısı, gereksiz bir ağ isteğini önler.
  */
-export async function createItem(listId: number, name: string, price: number): Promise<Item> {
+export async function createItem(listId: number, name: string, price: number, quantity = 1, unit: 'adet' | 'kilo' = 'adet'): Promise<Item> {
   const { data, error } = await supabase
     .from('items')
-    .insert({ name, price, list_id: listId })
-    .select('id,name,price')
+    .insert({ name, price, quantity, unit, list_id: listId })
+    .select('id,name,price,purchased,quantity,unit')
     .single();
   if (error) throw error;
   return toItem(data);
 }
 
-export async function updateItem(id: number, name: string, price: number): Promise<Item> {
+export async function updateItem(id: number, name: string, price: number, quantity = 1, unit: 'adet' | 'kilo' = 'adet'): Promise<Item> {
   const { data, error } = await supabase
     .from('items')
-    .update({ name, price })
+    .update({ name, price, quantity, unit })
     .eq('id', id)
-    .select('id,name,price')
+    .select('id,name,price,purchased,quantity,unit')
     .single();
   if (error) throw error;
   return toItem(data);

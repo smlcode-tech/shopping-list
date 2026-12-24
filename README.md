@@ -5,6 +5,7 @@
 ## Özellikler
 
 - Ürün ekleme, düzenleme ve silme (ad ve fiyat)
+- Ürünlere miktar ve tür (Adet/Kilo) ekleme
 - Ürüne dokunarak alındı durumunu işaretleme; durum Supabase'e kaydedilir ve siteyi başka cihazda açınca korunur
 - Sayfa başına 5, 10, 20 veya 50 ürün; seçim tarayıcıda hatırlanır
 - Toplam tutar tüm ürünlerin toplamıdır ve üst çubukta sağda görünür

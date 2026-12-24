@@ -21,7 +21,7 @@ import { fonts, usePalette } from '../theme';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Items'>;
 
-type Editing = { id: number; name: string; price: string };
+type Editing = { id: number; name: string; price: string; quantity: string; unit: 'adet' | 'kilo' };
 
 export function ItemsScreen({ navigation, route }: Props) {
   const { listId, name: listName } = route.params;
@@ -29,6 +29,8 @@ export function ItemsScreen({ navigation, route }: Props) {
   const [items, setItems] = useState<Item[]>([]);
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
+  const [newQuantity, setNewQuantity] = useState('1');
+  const [newUnit, setNewUnit] = useState<'adet' | 'kilo'>('adet');
   const [editing, setEditing] = useState<Editing | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -73,15 +75,19 @@ export function ItemsScreen({ navigation, route }: Props) {
   const add = async () => {
     const name = newName.trim();
     const price = parsePrice(newPrice);
+    const quantity = parseFloat(newQuantity.replace(',', '.'));
     if (!name) return nameRef.current?.focus();
+    if (!Number.isFinite(quantity) || quantity <= 0) return;
     if (Number.isNaN(price)) return priceRef.current?.focus();
     setBusy(true);
     try {
-      const created = await createItem(listId, name, price);
+      const created = await createItem(listId, name, price, quantity, newUnit);
       setItems((prev) => [...prev, created]);
       setEditing(null);
       setNewName('');
       setNewPrice('');
+      setNewQuantity('1');
+      setNewUnit('adet');
       setMessage('');
       scrollToEndPending.current = true;
       // Sonraki ürün için imleci ada geri götür.
@@ -97,13 +103,14 @@ export function ItemsScreen({ navigation, route }: Props) {
     if (!editing) return;
     const name = editing.name.trim();
     const price = parsePrice(editing.price);
-    if (!name || Number.isNaN(price)) {
-      setMessage(!name ? 'Ürün adı boş olamaz.' : 'Fiyatı 12,50 gibi yaz.');
+    const quantity = parseFloat(editing.quantity.replace(',', '.'));
+    if (!name || Number.isNaN(price) || !Number.isFinite(quantity) || quantity <= 0) {
+      setMessage(!name ? 'Ürün adı boş olamaz.' : !Number.isFinite(quantity) || quantity <= 0 ? 'Miktar sıfırdan büyük olmalı.' : 'Fiyatı 12,50 gibi yaz.');
       return;
     }
     setBusy(true);
     try {
-      const updated = await updateItem(editing.id, name, price);
+      const updated = await updateItem(editing.id, name, price, quantity, editing.unit);
       setItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
       setEditing(null);
       setMessage('');
@@ -153,26 +160,38 @@ export function ItemsScreen({ navigation, route }: Props) {
             accessibilityLabel="Fiyat"
             style={styles.editPrice}
           />
+          <TextField
+            value={editing.quantity}
+            onChangeText={(quantity) => setEditing({ ...editing, quantity })}
+            keyboardType="decimal-pad"
+            accessibilityLabel="Miktar"
+            style={styles.editQuantity}
+          />
+          <PixelButton
+            label={editing.unit === 'adet' ? 'Adet' : 'Kilo'}
+            onPress={() => setEditing({ ...editing, unit: editing.unit === 'adet' ? 'kilo' : 'adet' })}
+            disabled={busy}
+          />
         </Row>
       );
     }
     return (
       <Row
         index={index}
-        accessibilityLabel={it.name + ', ' + formatMoney(it.price)}
+        accessibilityLabel={`${it.name}, ${it.quantity} ${it.unit}, ` + formatMoney(it.price)}
         actions={
           <ViewActions
             label={it.name}
             onEdit={() => {
               setMessage('');
-              setEditing({ id: it.id, name: it.name, price: formatPriceInput(it.price) });
+              setEditing({ id: it.id, name: it.name, price: formatPriceInput(it.price), quantity: String(it.quantity), unit: it.unit });
             }}
             onDelete={() => remove(it.id)}
             busy={busy}
           />
         }
       >
-        <Text style={[styles.name, { color: p.fg }]}>{it.name}</Text>
+        <Text style={[styles.name, { color: p.fg }]}>{it.name} · {it.quantity} {it.unit}</Text>
         <Text style={[styles.price, { color: p.fg }]}>{formatMoney(it.price)}</Text>
       </Row>
     );
@@ -195,6 +214,18 @@ export function ItemsScreen({ navigation, route }: Props) {
             onSubmitEditing={() => priceRef.current?.focus()}
           />
           <View style={styles.priceRow}>
+            <TextField
+              label="Miktar"
+              placeholder="1"
+              value={newQuantity}
+              onChangeText={setNewQuantity}
+              keyboardType="decimal-pad"
+              style={styles.grow}
+            />
+            <PixelButton
+              label={newUnit === 'adet' ? 'Adet' : 'Kilo'}
+              onPress={() => setNewUnit((unit) => unit === 'adet' ? 'kilo' : 'adet')}
+            />
             <TextField
               ref={priceRef}
               label="Fiyat (₺)"
@@ -236,6 +267,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   grow: { flex: 1 },
   editPrice: { width: 92 },
+  editQuantity: { width: 72 },
   name: { flex: 1, fontFamily: fonts.bold, fontSize: 16 },
   price: { fontFamily: fonts.heavy, fontSize: 16, fontVariant: ['tabular-nums'] },
 });
