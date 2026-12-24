@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, usePalette } from '../theme';
 
+/** Kese görseli ve boş liste açıklamasını ortak boş durum olarak gösterir. */
 export function EmptyState({ text }: { text: string }) {
   const p = usePalette();
   return (

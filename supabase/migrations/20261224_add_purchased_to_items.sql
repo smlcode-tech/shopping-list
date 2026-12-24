@@ -1,3 +1,5 @@
+-- Mevcut veritabanları için yıkıcı olmayan satın alma durumunu ve miktar/birim alanlarını ekler.
+-- purchased: Varsayılan false; quantity: Varsayılan 1; unit: Varsayılan adet.
 alter table public.items
   add column if not exists purchased boolean not null default false;
 

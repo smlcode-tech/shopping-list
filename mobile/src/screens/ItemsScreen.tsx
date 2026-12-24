@@ -45,6 +45,7 @@ export function ItemsScreen({ navigation, route }: Props) {
   const total = items.reduce((sum, i) => sum + i.price, 0);
 
   const load = useCallback(async () => {
+// load: Aktif listeye ait ürünleri, miktar/birim ve satın alma alanlarıyla çeker.
     try {
       setItems(await fetchItems(listId));
       setMessage('');
@@ -66,6 +67,7 @@ export function ItemsScreen({ navigation, route }: Props) {
   }, [navigation, listName, total]);
 
   const onRefresh = async () => {
+// onRefresh: Pull-to-refresh sırasında ürün listesini yeniden yükler.
     setRefreshing(true);
     await load();
     setRefreshing(false);
@@ -73,6 +75,7 @@ export function ItemsScreen({ navigation, route }: Props) {
 
   // Ürünlerde listeyi baştan çekmek yerine dönen satır yerel listeye işlenir (sitedeki gibi).
   const add = async () => {
+// add: Ad, fiyat ve pozitif miktarı doğrular; Adet/Kilo türüyle yeni ürün ekler.
     const name = newName.trim();
     const price = parsePrice(newPrice);
     const quantity = parseFloat(newQuantity.replace(',', '.'));
@@ -100,6 +103,7 @@ export function ItemsScreen({ navigation, route }: Props) {
   };
 
   const saveEdit = async () => {
+// saveEdit: Satır içi düzenlenen adı, fiyatı, miktarı ve türü doğrular ve kaydeder.
     if (!editing) return;
     const name = editing.name.trim();
     const price = parsePrice(editing.price);
@@ -123,6 +127,7 @@ export function ItemsScreen({ navigation, route }: Props) {
 
   // Sitede ürün silme onay sormaz (tek satır, kolayca yeniden eklenir); burada da sormaz.
   const remove = async (id: number) => {
+// remove: Ürünü siler; düzenleme modundaysa düzenlenen satırı kapatır.
     setBusy(true);
     try {
       await deleteItem(id);
@@ -137,6 +142,7 @@ export function ItemsScreen({ navigation, route }: Props) {
   };
 
   const renderItem = ({ item: it, index }: { item: Item; index: number }) => {
+// renderItem: Ürünü satır içi düzenleme veya "Adet/Kilo" etiketli normal satır olarak çizer.
     if (editing?.id === it.id) {
       return (
         <Row

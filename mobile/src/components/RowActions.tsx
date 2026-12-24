@@ -13,6 +13,7 @@ type ViewActionsProps = {
   busy: boolean;
 };
 
+/** Normal satırın düzenle ve sil düğmelerini oluşturur. */
 export function ViewActions({ label, onEdit, onDelete, busy }: ViewActionsProps) {
   return (
     <View style={styles.acts}>
@@ -24,6 +25,7 @@ export function ViewActions({ label, onEdit, onDelete, busy }: ViewActionsProps)
 
 type EditActionsProps = { onSave: () => void; onCancel: () => void; busy: boolean };
 
+/** Satır düzenleme modunun kaydet ve vazgeç düğmelerini oluşturur. */
 export function EditActions({ onSave, onCancel, busy }: EditActionsProps) {
   return (
     <View style={styles.acts}>

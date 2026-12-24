@@ -9,6 +9,7 @@ import { Card } from './Card';
 
 type Props = { title: string; count: string; children: ReactNode };
 
+/** Başlık ve sayı rozetiyle düz FlatList/FlatList içeriğini tek kartta sunar. */
 export function ListCard({ title, count, children }: Props) {
   const p = usePalette();
   return (

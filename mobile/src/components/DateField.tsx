@@ -14,6 +14,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
+/** iOS'ta yerel compact tarih seçiciyi "YYYY-MM-DD" sözcüğünü bekleyen ekrana bağlar. */
 export function DateField({ value, onChange, accessibilityLabel }: Props) {
   const p = usePalette();
   const scheme = useColorScheme();

@@ -43,6 +43,7 @@ export function SessionsScreen({ navigation }: Props) {
   const total = sessions.reduce((sum, s) => sum + s.total, 0);
 
   const load = useCallback(async () => {
+// load: Fetch api helperini çağırır, hatada kullanıcıya okunabilir mesaj gösterir.
     try {
       setSessions(await fetchSessions());
       setMessage('');
@@ -74,6 +75,7 @@ export function SessionsScreen({ navigation }: Props) {
   }, [navigation, total, p]);
 
   const onRefresh = async () => {
+// onRefresh: Pull-to-refresh sırasında yenileme göstergesini açar/kapatır.
     setRefreshing(true);
     await load();
     setRefreshing(false);
@@ -96,8 +98,10 @@ export function SessionsScreen({ navigation }: Props) {
   };
 
   const add = () => mutate(() => createSession(newDate), 'Eklenemedi, tekrar dene.');
+// add: Ortak mutate mantığıyla yeni tarih kaydı oluşturur.
 
   const saveEdit = async () => {
+// saveEdit: Düzenlenen tarihe ait güncelleme başarılıysa düzenleme modunu kapatır.
     if (!editing) return;
     const ok = await mutate(
       () => updateSessionDate(editing.id, editing.date),
@@ -107,6 +111,7 @@ export function SessionsScreen({ navigation }: Props) {
   };
 
   const remove = async (s: SessionSummary) => {
+// remove: Cascade silme etkisini açıklayan native onay ister ve kullanıcı onaylarsa siler.
     const yes = await confirmDestructive(
       formatDate(s.date) + ' silinsin mi?',
       'Bu alışverişi silersen içindeki tüm listeler ve ürünler de silinir.',
@@ -117,6 +122,7 @@ export function SessionsScreen({ navigation }: Props) {
   };
 
   const renderItem = ({ item: s, index }: { item: SessionSummary; index: number }) => {
+// renderItem: Her alışverişi tarih/tutar veya satır içi düzenleme biçiminde çizer.
     if (editing?.id === s.id) {
       return (
         <Row

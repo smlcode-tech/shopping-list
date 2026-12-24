@@ -10,6 +10,7 @@ export type TextFieldHandle = ComponentRef<typeof TextInput>;
 // React 19'da ref sıradan bir prop olarak geçer; forwardRef gerekmez.
 type Props = TextInputProps & { label?: string; ref?: Ref<TextFieldHandle> };
 
+/** Etiketli veya satır içi metin kutusu; React Native ref'i odak yönetimine aktarır. */
 export function TextField({ label, style, ref, ...rest }: Props) {
   const p = usePalette();
   const input = (

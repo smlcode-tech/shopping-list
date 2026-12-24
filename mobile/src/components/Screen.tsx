@@ -9,6 +9,7 @@ import { fonts, usePalette } from '../theme';
 
 type Props = { children: ReactNode; message?: string };
 
+/** Üç liste ekranını ortak klavye oturumu, güvenli alan ve hata mesajı düzeniyle sarar. */
 export function Screen({ children, message }: Props) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
