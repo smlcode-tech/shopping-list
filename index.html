@@ -65,6 +65,9 @@ li:nth-child(5n+2)::before{background:var(--sky)}
 li:nth-child(5n+3)::before{background:var(--lemon)}
 li:nth-child(5n+4)::before{background:var(--lav)}
 li:nth-child(5n+5)::before{background:var(--rose)}
+.item-toggle{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.item-toggle:disabled{opacity:.6;cursor:default}
+.item-toggle.bought{text-decoration:line-through;opacity:.55}
 li .n{flex:1;min-width:0;font-weight:700;word-break:break-word}
 li .p{font-weight:800;font-variant-numeric:tabular-nums}
 li.empty{flex-direction:column;justify-content:center;gap:6px;color:var(--muted);padding:20px;border-bottom:0;min-height:0}
@@ -383,7 +386,7 @@ function openList(id,name){currentListId=id;currentListName=name;view='items';pa
 
 /* --- Ürünler (items) --- */
 async function loadItems(listId){
- const {data,error}=await sb.from('items').select('id,name,price').eq('list_id',listId).order('id',{ascending:true});
+ const {data,error}=await sb.from('items').select('id,name,price,purchased').eq('list_id',listId).order('id',{ascending:true});
  if(error){msg('Liste yüklenemedi, sayfayı yenile.');return}
  items=data;msg('');renderItems();
 }
@@ -409,9 +412,14 @@ function renderItems(){
   }else{
    const n=document.createElement('span');n.className='n';n.textContent=it.name;
    const p=document.createElement('span');p.className='p';p.textContent=fmt(it.price);
+   const toggle=document.createElement('button');toggle.type='button';toggle.className='item-toggle'+(it.purchased?' bought':'');
+   toggle.setAttribute('aria-pressed',String(Boolean(it.purchased)));
+   toggle.setAttribute('aria-label',(it.purchased?'Alındı: ':'Alınmadı: ')+it.name+', '+fmt(it.price));
+   toggle.onclick=()=>togglePurchased(it.id,toggle);
+   toggle.append(n,p);
    const edit=iconBtn(PENCIL,'Düzenle: '+it.name,()=>startEdit(it.id));
    const del=iconBtn(TRASH,'Sil: '+it.name,()=>remove(it.id,del));
-   acts.append(edit,del);li.append(n,p,acts);
+   acts.append(edit,del);li.append(toggle,acts);
    if(it.id===justAdded){li.classList.add('pop');justAdded=null}
   }
   ul.appendChild(li);
@@ -435,6 +443,14 @@ async function shareList(){
  try{await navigator.clipboard.writeText(text);msg('Liste panoya kopyalandı; Notlar’a yapıştırabilirsin.')}
  catch{msg('Paylaşım desteklenmiyor. Siteyi HTTPS üzerinden açıp tekrar dene.')}
 }
+async function togglePurchased(id,button){
+ const item=items.find(x=>x.id===id);
+ if(!item)return;
+ button.disabled=true;
+ const {data,error}=await sb.from('items').update({purchased:!item.purchased}).eq('id',id).select('id,name,price,purchased').single();
+ if(error){msg('Alınma durumu kaydedilemedi, tekrar dene.');button.disabled=false;return}
+ items=items.map(x=>x.id===id?data:x);msg('');renderItems();
+}
 function startEdit(id){editingId=id;focusEdit=true;msg('');renderItems()}
 function cancelEdit(){editingId=null;renderItems()}
 async function saveEdit(id,ni,pi,btn){
@@ -442,7 +458,7 @@ async function saveEdit(id,ni,pi,btn){
  if(!name){ni.focus();return}
  if(Number.isNaN(price)){pi.focus();return}
  btn.disabled=true;
- const {data,error}=await sb.from('items').update({name,price}).eq('id',id).select('id,name,price').single();
+ const {data,error}=await sb.from('items').update({name,price}).eq('id',id).select('id,name,price,purchased').single();
  if(error){msg('Güncellenemedi, tekrar dene.');btn.disabled=false;return}
  items=items.map(x=>x.id===id?data:x);editingId=null;msg('');renderItems();
 }
@@ -452,7 +468,7 @@ async function add(){
  if(!name){nameEl.focus();return}
  if(Number.isNaN(price)){priceEl.focus();return}
  btn.disabled=true;
- const {data,error}=await sb.from('items').insert({name,price,list_id:currentListId}).select('id,name,price').single();
+ const {data,error}=await sb.from('items').insert({name,price,list_id:currentListId}).select('id,name,price,purchased').single();
  if(error){msg('Eklenemedi, tekrar dene.')}
  else{items.push(data);editingId=null;justAdded=data.id;page=Math.ceil(items.length/size);msg('');renderItems();$('scroll').scrollTop=$('scroll').scrollHeight;nameEl.value='';priceEl.value=''}
  btn.disabled=false;nameEl.focus();
